@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flag Quiz · 국기 퀴즈</title>
+<style>
+  :root{
+    --bg:#0b0d12;
+    --surface:#13161d;
+    --surface-2:#1a1e27;
+    --line:#262b36;
+    --line-soft:#1f242e;
+    --ink:#f2f4f8;
+    --sub:#8b93a3;
+    --faint:#5a6171;
+    --accent:#e8eaf0;
+    --accent-ink:#0b0d12;
+    --green:#34d399;
+    --green-soft:rgba(52,211,153,.12);
+    --red:#f87171;
+    --red-soft:rgba(248,113,113,.12);
+    --radius:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #181c26 0%, transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:"Inter","Pretendard","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
+    min-height:100vh; display:flex; justify-content:center; align-items:flex-start;
+    letter-spacing:-.01em;
+  }
+  .app{width:100%; max-width:480px; min-height:100vh; padding:32px 20px 48px; position:relative;}
+  .screen{display:none; animation:fade .35s cubic-bezier(.16,1,.3,1);}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+
+  /* ---------- HOME ---------- */
+  .brand{display:flex; align-items:center; gap:10px; margin:8px 0 40px;}
+  .brand .dot{width:9px; height:9px; border-radius:50%; background:var(--green); box-shadow:0 0 12px var(--green);}
+  .brand .name{font-size:13px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--sub);}
+
+  .hero{margin-bottom:36px;}
+  .hero h1{font-size:38px; line-height:1.08; font-weight:800; margin:0 0 14px; letter-spacing:-.03em;}
+  .hero h1 .em{color:var(--faint);}
+  .hero p{font-size:15px; color:var(--sub); margin:0; line-height:1.6;}
+
+  .label{font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin:0 0 16px 2px;}
+
+  .diff-list{display:flex; flex-direction:column; gap:10px; margin-bottom:28px;}
+  .diff{
+    position:relative; width:100%; text-align:left; cursor:pointer; transition:.2s cubic-bezier(.16,1,.3,1);
+    border:1px solid var(--line); background:var(--surface); border-radius:var(--radius);
+    padding:18px 20px; display:flex; align-items:center; justify-content:space-between;
+    font-family:inherit; color:var(--ink);
+  }
+  .diff:hover{border-color:#39404e; transform:translateY(-1px);}
+  .diff.sel{border-color:var(--ink); background:var(--surface-2);}
+  .diff .dt{font-size:17px; font-weight:700;}
+  .diff .dd{font-size:13px; color:var(--sub); margin-top:3px;}
+  .diff .meta{display:flex; align-items:center; gap:14px;}
+  .diff .cnt{font-size:13px; color:var(--faint); font-variant-numeric:tabular-nums;}
+  .diff .tick{
+    width:22px; height:22px; border-radius:50%; border:1.5px solid var(--line);
+    display:flex; align-items:center; justify-content:center; flex:none; transition:.2s;
+  }
+  .diff.sel .tick{border-color:var(--ink); background:var(--ink);}
+  .diff .tick svg{opacity:0; transition:.2s;}
+  .diff.sel .tick svg{opacity:1;}
+
+  .btn{
+    width:100%; border:none; border-radius:var(--radius); padding:18px; font-size:16px;
+    font-weight:700; cursor:pointer; transition:.18s; font-family:inherit; letter-spacing:.01em;
+  }
+  .btn-primary{background:var(--accent); color:var(--accent-ink);}
+  .btn-primary:hover{transform:translateY(-1px); box-shadow:0 12px 30px rgba(232,234,240,.12);}
+  .btn-primary:active{transform:translateY(0);}
+  .btn-ghost{background:transparent; color:var(--sub); border:1px solid var(--line);}
+  .btn-ghost:hover{color:var(--ink); border-color:#39404e;}
+
+  .foot{text-align:center; color:var(--faint); font-size:11px; margin-top:32px; letter-spacing:.04em;}
+
+  /* ---------- QUESTION ---------- */
+  .qtop{display:flex; align-items:center; gap:16px; margin-bottom:24px;}
+  .progress-wrap{flex:1;}
+  .progress-meta{display:flex; justify-content:space-between; font-size:12px; font-weight:600; color:var(--sub); margin-bottom:8px; letter-spacing:.06em; font-variant-numeric:tabular-nums;}
+  .progress-meta .sc{color:var(--ink);}
+  .progress-bar{height:3px; background:var(--line); border-radius:99px; overflow:hidden;}
+  .progress-fill{height:100%; background:var(--ink); border-radius:99px; transition:width .4s cubic-bezier(.16,1,.3,1);}
+
+  .timer{width:46px; height:46px; position:relative; flex:none;}
+  .timer svg{transform:rotate(-90deg); display:block;}
+  .timer .num{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; font-variant-numeric:tabular-nums;}
+
+  .flag-box{margin:4px 0 28px; display:flex; justify-content:center;}
+  .flag-box img{
+    width:100%; max-width:320px; border-radius:12px; aspect-ratio:3/2; object-fit:cover;
+    background:var(--surface-2); display:block;
+    box-shadow:0 20px 50px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
+  }
+
+  .options{display:flex; flex-direction:column; gap:10px;}
+  .opt{
+    position:relative; width:100%; text-align:left; cursor:pointer; transition:.16s;
+    border:1px solid var(--line); background:var(--surface); border-radius:14px;
+    padding:18px 20px; font-size:16px; font-weight:600; font-family:inherit; color:var(--ink);
+    display:flex; align-items:center; gap:14px;
+  }
+  .opt .key{font-size:12px; font-weight:700; color:var(--faint); width:16px; flex:none; transition:.16s;}
+  .opt:hover:not(:disabled){border-color:#39404e; background:var(--surface-2);}
+  .opt:disabled{cursor:default;}
+  .opt.correct{background:var(--green-soft); border-color:var(--green); color:#fff;}
+  .opt.correct .key{color:var(--green);}
+  .opt.wrong{background:var(--red-soft); border-color:var(--red); color:#fff;}
+  .opt.wrong .key{color:var(--red);}
+  .opt .mk{margin-left:auto; opacity:0; transition:.2s;}
+  .opt.correct .mk, .opt.wrong .mk{opacity:1;}
+
+  /* ---------- FEEDBACK ---------- */
+  .feedback{margin-top:22px;}
+  .fb-head{display:flex; align-items:center; gap:12px; margin-bottom:18px;}
+  .fb-icon{width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none;}
+  .fb-icon.o{background:var(--green-soft);}
+  .fb-icon.x{background:var(--red-soft);}
+  .fb-result{font-size:18px; font-weight:700;}
+  .fb-card{border:1px solid var(--line); border-radius:14px; padding:18px 20px; display:flex; align-items:flex-end; justify-content:space-between;}
+  .fb-name{font-size:22px; font-weight:800; letter-spacing:-.02em;}
+  .fb-en{font-size:13px; color:var(--sub); margin-top:3px; letter-spacing:.02em;}
+  .fb-cap{text-align:right;}
+  .fb-cap .k{font-size:11px; color:var(--faint); letter-spacing:.1em; text-transform:uppercase;}
+  .fb-cap .v{font-size:16px; font-weight:700; margin-top:3px;}
+  .feedback .btn{margin-top:18px;}
+
+  /* ---------- RESULT ---------- */
+  .result-head{margin:8px 0 32px;}
+  .result-head .label{margin-bottom:20px;}
+  .score-row{display:flex; align-items:baseline; gap:8px;}
+  .score-big{font-size:72px; font-weight:800; line-height:1; letter-spacing:-.04em;}
+  .score-max{font-size:26px; font-weight:600; color:var(--faint);}
+  .rate-line{display:flex; align-items:center; gap:12px; margin-top:18px;}
+  .rate-pct{font-size:15px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums;}
+  .rate-tag{font-size:13px; color:var(--sub);}
+  .rate-bar{height:3px; background:var(--line); border-radius:99px; margin-top:16px; overflow:hidden;}
+  .rate-bar > div{height:100%; background:var(--green); border-radius:99px;}
+
+  .wrong-title{font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin:34px 2px 16px;}
+  .wrong-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .wcell{border:1px solid var(--line); border-radius:12px; padding:10px; background:var(--surface);}
+  .wcell img{width:100%; aspect-ratio:3/2; object-fit:cover; border-radius:7px; box-shadow:0 0 0 1px rgba(255,255,255,.05);}
+  .wcell .wn{font-size:13px; font-weight:600; margin-top:9px;}
+  .perfect{display:flex; align-items:center; gap:12px; border:1px solid var(--green); background:var(--green-soft); border-radius:14px; padding:18px 20px; font-weight:700; font-size:15px; color:#fff; margin-top:8px;}
+  .result .btn{margin-top:14px;}
+  .result .btn:first-of-type{margin-top:32px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HOME -->
+  <section id="home" class="screen active">
+    <div class="brand"><span class="dot"></span><span class="name">Flag Quiz</span></div>
+    <div class="hero">
+      <h1>국기를 보고<br>나라를 <span class="em">맞혀보세요.</span></h1>
+      <p>회당 15문제 · 문제당 10초 · 비슷한 국기가 보기로 출제됩니다.</p>
+    </div>
+
+    <p class="label">난이도</p>
+    <div class="diff-list" id="diffList">
+      <button class="diff sel" data-diff="easy" data-count="20">
+        <span><span class="dt">쉬움</span><div class="dd">잘 알려진 나라 위주</div></span>
+        <span class="meta"><span class="cnt">20개국</span>
+          <span class="tick"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M2 6.2l2.5 2.5L10 3" stroke="#0b0d12" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+      </button>
+      <button class="diff" data-diff="normal" data-count="50">
+        <span><span class="dt">보통</span><div class="dd">주요 국가 전반</div></span>
+        <span class="meta"><span class="cnt">50개국</span>
+          <span class="tick"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M2 6.2l2.5 2.5L10 3" stroke="#0b0d12" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+      </button>
+      <button class="diff" data-diff="hard" data-count="999">
+        <span><span class="dt">어려움</span><div class="dd">헷갈리는 국가까지 전부</div></span>
+        <span class="meta"><span class="cnt">전체</span>
+          <span class="tick"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M2 6.2l2.5 2.5L10 3" stroke="#0b0d12" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+      </button>
+    </div>
+
+    <button class="btn btn-primary" id="startBtn">퀴즈 시작</button>
+    <div class="foot">FLAG IMAGES · flagcdn.com</div>
+  </section>
+
+  <!-- QUESTION -->
+  <section id="quiz" class="screen">
+    <div class="qtop">
+      <div class="progress-wrap">
+        <div class="progress-meta"><span id="qIndex">01 / 15</span><span class="sc" id="qScore">0 점</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+      </div>
+      <div class="timer">
+        <svg width="46" height="46" viewBox="0 0 46 46">
+          <circle cx="23" cy="23" r="20" fill="none" stroke="#262b36" stroke-width="3"/>
+          <circle id="timerRing" cx="23" cy="23" r="20" fill="none" stroke="#e8eaf0" stroke-width="3"
+                  stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="0"/>
+        </svg>
+        <div class="num" id="timerNum">10</div>
+      </div>
+    </div>
+
+    <div class="flag-box"><img id="flagImg" alt="국기" src=""></div>
+    <div class="options" id="options"></div>
+
+    <div class="feedback" id="feedback" style="display:none;">
+      <div class="fb-head">
+        <div class="fb-icon" id="fbIcon"></div>
+        <div class="fb-result" id="fbResult"></div>
+      </div>
+      <div class="fb-card">
+        <div><div class="fb-name" id="fbName"></div><div class="fb-en" id="fbEn"></div></div>
+        <div class="fb-cap"><div class="k">Capital</div><div class="v" id="fbCap"></div></div>
+      </div>
+      <button class="btn btn-primary" id="nextBtn">다음 문제</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="screen result">
+    <div class="result-head">
+      <p class="label">결과</p>
+      <div class="score-row"><span class="score-big" id="rScore">0</span><span class="score-max">/ 15</span></div>
+      <div class="rate-line"><span class="rate-pct" id="rPct">0%</span><span class="rate-tag" id="rTag"></span></div>
+      <div class="rate-bar"><div id="rBar" style="width:0%"></div></div>
+    </div>
+    <div id="wrongSection"></div>
+    <button class="btn btn-primary" id="retryBtn">다시 도전</button>
+    <button class="btn btn-ghost" id="homeBtn">난이도 다시 고르기</button>
+  </section>
+
+</div>
+
+<script>
+/* ====== 국가 데이터 ======
+   code: flagcdn ISO2 · ko/en: 이름 · cap: 수도 · sim: 모양이 비슷한 나라 코드
+   배열 순서 = 인지도 순 (쉬움=앞20, 보통=앞50, 어려움=전체)            */
+const COUNTRIES = [
+  {code:"kr", ko:"대한민국", en:"South Korea", cap:"서울", sim:["th","la","py","mn"]},
+  {code:"us", ko:"미국", en:"United States", cap:"워싱턴 D.C.", sim:["lr","my","cl","uy"]},
+  {code:"jp", ko:"일본", en:"Japan", cap:"도쿄", sim:["bd","pw","id"]},
+  {code:"cn", ko:"중국", en:"China", cap:"베이징", sim:["vn","ma","tr"]},
+  {code:"gb", ko:"영국", en:"United Kingdom", cap:"런던", sim:["au","nz","fj"]},
+  {code:"fr", ko:"프랑스", en:"France", cap:"파리", sim:["nl","it","ie","be"]},
+  {code:"de", ko:"독일", en:"Germany", cap:"베를린", sim:["be","td","ro"]},
+  {code:"it", ko:"이탈리아", en:"Italy", cap:"로마", sim:["fr","ie","mx","hu"]},
+  {code:"es", ko:"스페인", en:"Spain", cap:"마드리드", sim:["co","pt","ve"]},
+  {code:"ca", ko:"캐나다", en:"Canada", cap:"오타와", sim:["pe","at","lv"]},
+  {code:"au", ko:"호주", en:"Australia", cap:"캔버라", sim:["nz","fj","gb"]},
+  {code:"br", ko:"브라질", en:"Brazil", cap:"브라질리아", sim:["za","jm","my"]},
+  {code:"in", ko:"인도", en:"India", cap:"뉴델리", sim:["ne","ie","ci"]},
+  {code:"ru", ko:"러시아", en:"Russia", cap:"모스크바", sim:["nl","lu","sk","si"]},
+  {code:"mx", ko:"멕시코", en:"Mexico", cap:"멕시코시티", sim:["it","hu","pt"]},
+  {code:"nl", ko:"네덜란드", en:"Netherlands", cap:"암스테르담", sim:["ru","lu","fr","hr"]},
+  {code:"ch", ko:"스위스", en:"Switzerland", cap:"베른", sim:["dk","no","is"]},
+  {code:"se", ko:"스웨덴", en:"Sweden", cap:"스톡홀름", sim:["dk","no","fi","is"]},
+  {code:"gr", ko:"그리스", en:"Greece", cap:"아테네", sim:["uy","us"]},
+  {code:"eg", ko:"이집트", en:"Egypt", cap:"카이로", sim:["iq","sy","ye","sd"]},
+
+  {code:"th", ko:"태국", en:"Thailand", cap:"방콕", sim:["kr","ru","nl","hr"]},
+  {code:"ar", ko:"아르헨티나", en:"Argentina", cap:"부에노스아이레스", sim:["hn","ni","sv","gt"]},
+  {code:"no", ko:"노르웨이", en:"Norway", cap:"오슬로", sim:["is","dk","se","fi"]},
+  {code:"dk", ko:"덴마크", en:"Denmark", cap:"코펜하겐", sim:["se","no","fi","is"]},
+  {code:"fi", ko:"핀란드", en:"Finland", cap:"헬싱키", sim:["se","dk","is","no"]},
+  {code:"tr", ko:"터키", en:"Turkey", cap:"앙카라", sim:["tn","pk","dz"]},
+  {code:"id", ko:"인도네시아", en:"Indonesia", cap:"자카르타", sim:["mc","pl","sg","at"]},
+  {code:"pl", ko:"폴란드", en:"Poland", cap:"바르샤바", sim:["id","mc","sg"]},
+  {code:"ie", ko:"아일랜드", en:"Ireland", cap:"더블린", sim:["it","fr","ci","in"]},
+  {code:"be", ko:"벨기에", en:"Belgium", cap:"브뤼셀", sim:["de","fr","td","ro"]},
+  {code:"pt", ko:"포르투갈", en:"Portugal", cap:"리스본", sim:["es","mx","it"]},
+  {code:"vn", ko:"베트남", en:"Vietnam", cap:"하노이", sim:["cn","ma","tn"]},
+  {code:"my", ko:"말레이시아", en:"Malaysia", cap:"쿠알라룸푸르", sim:["us","lr","cl"]},
+  {code:"pe", ko:"페루", en:"Peru", cap:"리마", sim:["ca","at","lv"]},
+  {code:"co", ko:"콜롬비아", en:"Colombia", cap:"보고타", sim:["ve","ec","es"]},
+  {code:"cl", ko:"칠레", en:"Chile", cap:"산티아고", sim:["us","uy","cu"]},
+  {code:"at", ko:"오스트리아", en:"Austria", cap:"빈", sim:["lv","pl","id"]},
+  {code:"ke", ko:"케냐", en:"Kenya", cap:"나이로비", sim:["za","mw","ss"]},
+  {code:"za", ko:"남아프리카공화국", en:"South Africa", cap:"프리토리아", sim:["br","ke","tz"]},
+  {code:"ma", ko:"모로코", en:"Morocco", cap:"라바트", sim:["vn","cn","tn"]},
+  {code:"sg", ko:"싱가포르", en:"Singapore", cap:"싱가포르", sim:["id","mc","pl"]},
+  {code:"hu", ko:"헝가리", en:"Hungary", cap:"부다페스트", sim:["it","bg","mx"]},
+  {code:"ro", ko:"루마니아", en:"Romania", cap:"부쿠레슈티", sim:["td","be","fr","it"]},
+  {code:"uy", ko:"우루과이", en:"Uruguay", cap:"몬테비데오", sim:["gr","us","cl"]},
+  {code:"ve", ko:"베네수엘라", en:"Venezuela", cap:"카라카스", sim:["co","ec"]},
+  {code:"ec", ko:"에콰도르", en:"Ecuador", cap:"키토", sim:["co","ve"]},
+  {code:"bd", ko:"방글라데시", en:"Bangladesh", cap:"다카", sim:["jp","pw"]},
+  {code:"pk", ko:"파키스탄", en:"Pakistan", cap:"이슬라마바드", sim:["tr","tn","dz"]},
+  {code:"nz", ko:"뉴질랜드", en:"New Zealand", cap:"웰링턴", sim:["au","fj","gb"]},
+  {code:"is", ko:"아이슬란드", en:"Iceland", cap:"레이캬비크", sim:["no","dk","se","fi"]},
+
+  {code:"la", ko:"라오스", en:"Laos", cap:"비엔티안", sim:["kr","th","gt"]},
+  {code:"py", ko:"파라과이", en:"Paraguay", cap:"아순시온", sim:["nl","lu","hr","kr"]},
+  {code:"lu", ko:"룩셈부르크", en:"Luxembourg", cap:"룩셈부르크", sim:["nl","ru","py"]},
+  {code:"fj", ko:"피지", en:"Fiji", cap:"수바", sim:["au","nz","gb"]},
+  {code:"lr", ko:"라이베리아", en:"Liberia", cap:"몬로비아", sim:["us","my","cl"]},
+  {code:"tn", ko:"튀니지", en:"Tunisia", cap:"튀니스", sim:["tr","pk","dz"]},
+  {code:"dz", ko:"알제리", en:"Algeria", cap:"알제", sim:["pk","tr","tn"]},
+  {code:"hn", ko:"온두라스", en:"Honduras", cap:"테구시갈파", sim:["ar","ni","sv","gt"]},
+  {code:"ni", ko:"니카라과", en:"Nicaragua", cap:"마나과", sim:["hn","sv","ar","gt"]},
+  {code:"sv", ko:"엘살바도르", en:"El Salvador", cap:"산살바도르", sim:["ni","hn","ar","gt"]},
+  {code:"gt", ko:"과테말라", en:"Guatemala", cap:"과테말라시티", sim:["ar","hn","ni","sv"]},
+  {code:"lv", ko:"라트비아", en:"Latvia", cap:"리가", sim:["at","pl","pe"]},
+  {code:"mc", ko:"모나코", en:"Monaco", cap:"모나코", sim:["id","pl","sg"]},
+  {code:"iq", ko:"이라크", en:"Iraq", cap:"바그다드", sim:["eg","sy","ye"]},
+  {code:"sy", ko:"시리아", en:"Syria", cap:"다마스쿠스", sim:["eg","iq","ye"]},
+  {code:"ye", ko:"예멘", en:"Yemen", cap:"사나", sim:["sy","eg","iq"]},
+  {code:"sd", ko:"수단", en:"Sudan", cap:"카르툼", sim:["eg","iq","sy"]},
+  {code:"ne", ko:"니제르", en:"Niger", cap:"니아메", sim:["in","ci","ie"]},
+  {code:"ci", ko:"코트디부아르", en:"Côte d'Ivoire", cap:"야무수크로", sim:["ie","in","ne"]},
+  {code:"bg", ko:"불가리아", en:"Bulgaria", cap:"소피아", sim:["hu","it","ru"]},
+  {code:"cu", ko:"쿠바", en:"Cuba", cap:"아바나", sim:["us","cl","uy"]},
+  {code:"hr", ko:"크로아티아", en:"Croatia", cap:"자그레브", sim:["nl","ru","sk","si"]},
+  {code:"sk", ko:"슬로바키아", en:"Slovakia", cap:"브라티슬라바", sim:["ru","si","hr"]},
+  {code:"si", ko:"슬로베니아", en:"Slovenia", cap:"류블랴나", sim:["ru","sk","hr"]},
+  {code:"td", ko:"차드", en:"Chad", cap:"은자메나", sim:["ro","be","fr"]},
+  {code:"pw", ko:"팔라우", en:"Palau", cap:"응게룰무드", sim:["jp","bd"]},
+  {code:"mn", ko:"몽골", en:"Mongolia", cap:"울란바토르", sim:["kr","la","cn"]},
+  {code:"jm", ko:"자메이카", en:"Jamaica", cap:"킹스턴", sim:["za","tz","br"]},
+  {code:"mw", ko:"말라위", en:"Malawi", cap:"릴롱궤", sim:["ke","ss","sd"]},
+  {code:"ss", ko:"남수단", en:"South Sudan", cap:"주바", sim:["ke","mw","tz"]},
+  {code:"tz", ko:"탄자니아", en:"Tanzania", cap:"도도마", sim:["za","ke","jm"]}
+];
+
+const byCode = Object.fromEntries(COUNTRIES.map(c=>[c.code,c]));
+const QUIZ_LEN = 15;
+const TIME_LIMIT = 10;
+const RING_LEN = 125.66;
+const KEYS = ["A","B","C","D"];
+const ICON_O = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.5" stroke="#34d399" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_X = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="#f87171" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const MK_O = '<span class="mk">'+ICON_O+'</span>';
+const MK_X = '<span class="mk">'+ICON_X+'</span>';
+
+let selectedCount = 20;
+let quiz = [], qPos = 0, score = 0, wrongList = [], locked = false;
+let timer = null, timeLeft = TIME_LIMIT;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+function shuffle(a){
+  const r=a.slice();
+  for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}
+  return r;
+}
+function flagUrl(code,w){ return `https://flagcdn.com/${w||"w320"}/${code}.png`; }
+function pad(n){ return String(n).padStart(2,"0"); }
+
+document.getElementById("diffList").addEventListener("click", e=>{
+  const b = e.target.closest(".diff"); if(!b) return;
+  document.querySelectorAll(".diff").forEach(d=>d.classList.remove("sel"));
+  b.classList.add("sel");
+  selectedCount = parseInt(b.dataset.count,10);
+});
+
+function buildQuiz(){
+  const poolSize = Math.min(selectedCount, COUNTRIES.length);
+  const pool = COUNTRIES.slice(0, poolSize);
+  const picked = shuffle(pool).slice(0, QUIZ_LEN);
+  quiz = picked.map(country=>{
+    let distractors = [...new Set((country.sim||[]).filter(c=>byCode[c] && c!==country.code))];
+    distractors = shuffle(distractors).slice(0,3);
+    if(distractors.length < 3){
+      const used = new Set([country.code, ...distractors]);
+      const fillers = shuffle(COUNTRIES.filter(c=>!used.has(c.code))).map(c=>c.code);
+      for(const f of fillers){ if(distractors.length>=3) break; distractors.push(f); }
+    }
+    return {answer:country, options:shuffle([country.code, ...distractors])};
+  });
+}
+
+function renderQuestion(){
+  locked = false;
+  const q = quiz[qPos];
+  document.getElementById("qIndex").textContent = `${pad(qPos+1)} / ${QUIZ_LEN}`;
+  document.getElementById("qScore").textContent = `${score} 점`;
+  document.getElementById("progFill").style.width = `${(qPos/QUIZ_LEN)*100}%`;
+  document.getElementById("flagImg").src = flagUrl(q.answer.code,"w320");
+
+  const box = document.getElementById("options");
+  box.innerHTML = "";
+  q.options.forEach((code,i)=>{
+    const c = byCode[code];
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.dataset.code = code;
+    b.innerHTML = `<span class="key">${KEYS[i]}</span><span class="nm">${c.ko}</span>`;
+    b.addEventListener("click", ()=>choose(code));
+    box.appendChild(b);
+  });
+
+  document.getElementById("feedback").style.display = "none";
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(timer);
+  timeLeft = TIME_LIMIT;
+  updateTimer();
+  timer = setInterval(()=>{
+    timeLeft -= 0.1;
+    if(timeLeft <= 0){ timeLeft=0; updateTimer(); clearInterval(timer); choose(null); return; }
+    updateTimer();
+  }, 100);
+}
+function updateTimer(){
+  const ring = document.getElementById("timerRing");
+  const frac = timeLeft / TIME_LIMIT;
+  ring.style.strokeDashoffset = RING_LEN * (1-frac);
+  ring.setAttribute("stroke", timeLeft<=3 ? "#f87171" : "#e8eaf0");
+  document.getElementById("timerNum").textContent = Math.ceil(timeLeft);
+}
+
+function choose(code){
+  if(locked) return;
+  locked = true;
+  clearInterval(timer);
+  const q = quiz[qPos];
+  const correctCode = q.answer.code;
+  const isCorrect = code === correctCode;
+  const timedOut = code === null;
+
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.disabled = true;
+    if(b.dataset.code === correctCode){ b.classList.add("correct"); b.insertAdjacentHTML("beforeend", MK_O); }
+    else if(b.dataset.code === code){ b.classList.add("wrong"); b.insertAdjacentHTML("beforeend", MK_X); }
+  });
+
+  if(isCorrect) score++; else wrongList.push(q.answer);
+  showFeedback(isCorrect, timedOut, q.answer);
+}
+
+function showFeedback(isCorrect, timedOut, ans){
+  document.getElementById("qScore").textContent = `${score} 점`;
+  const icon = document.getElementById("fbIcon");
+  const res = document.getElementById("fbResult");
+  if(isCorrect){ icon.className="fb-icon o"; icon.innerHTML=ICON_O; res.textContent="정답"; res.style.color="var(--green)"; }
+  else { icon.className="fb-icon x"; icon.innerHTML=ICON_X; res.textContent = timedOut?"시간 초과":"오답"; res.style.color="var(--red)"; }
+
+  document.getElementById("fbName").textContent = ans.ko;
+  document.getElementById("fbEn").textContent = ans.en;
+  document.getElementById("fbCap").textContent = ans.cap;
+  document.getElementById("nextBtn").textContent = (qPos===QUIZ_LEN-1) ? "결과 보기" : "다음 문제";
+  document.getElementById("feedback").style.display = "block";
+  document.getElementById("feedback").scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+
+document.getElementById("nextBtn").addEventListener("click", ()=>{
+  qPos++;
+  if(qPos >= QUIZ_LEN) showResult(); else renderQuestion();
+});
+
+function showResult(){
+  document.getElementById("rScore").textContent = score;
+  const rate = Math.round((score/QUIZ_LEN)*100);
+  document.getElementById("rPct").textContent = `${rate}%`;
+  document.getElementById("rBar").style.width = `${rate}%`;
+
+  let tag;
+  if(rate===100) tag="완벽한 점수예요.";
+  else if(rate>=80) tag="국기 박사군요.";
+  else if(rate>=50) tag="좋아요, 한 걸음 더.";
+  else tag="다시 도전해 볼까요?";
+  document.getElementById("rTag").textContent = tag;
+
+  const sec = document.getElementById("wrongSection");
+  if(wrongList.length===0){
+    sec.innerHTML = `<div class="perfect">${ICON_O}<span>모든 문제를 맞혔어요.</span></div>`;
+  } else {
+    let html = `<div class="wrong-title">틀린 국기 · ${wrongList.length}</div><div class="wrong-grid">`;
+    wrongList.forEach(c=>{
+      html += `<div class="wcell"><img src="${flagUrl(c.code,"w160")}" alt="${c.ko}"><div class="wn">${c.ko}</div></div>`;
+    });
+    html += `</div>`;
+    sec.innerHTML = html;
+  }
+  show("result");
+}
+
+function startQuiz(){
+  qPos=0; score=0; wrongList=[];
+  buildQuiz();
+  show("quiz");
+  renderQuestion();
+}
+document.getElementById("startBtn").addEventListener("click", startQuiz);
+document.getElementById("retryBtn").addEventListener("click", startQuiz);
+document.getElementById("homeBtn").addEventListener("click", ()=>show("home"));
+</script>
+</body>
+</html>
